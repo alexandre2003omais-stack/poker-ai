@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">POKER AI</string>
+
+    <string name="nav_dashboard">Painel</string>
+    <string name="nav_history">Histórico</string>
+    <string name="nav_training">Treino</string>
+    <string name="nav_settings">Ajustes</string>
+
+    <string name="connection_title">Conexão</string>
+    <string name="connection_none">Sem servidor configurado</string>
+    <string name="capture_start">Iniciar captura</string>
+    <string name="capture_stop">Parar captura</string>
+    <string name="capture_phase_note">Captura disponível na Fase 2</string>
+
+    <string name="history_title">Histórico de análises</string>
+    <string name="history_empty">Nenhuma análise salva ainda.</string>
+    <string name="history_empty_hint">As análises aparecerão aqui quando a captura e o motor de pôquer estiverem implementados.</string>
+
+    <string name="training_title">Treino</string>
+    <string name="training_coming">Os módulos de treino chegam na Fase 6.</string>
+
+    <string name="settings_title">Ajustes</string>
+    <string name="mode_title">Modo de uso</string>
+    <string name="mode_study">Estudo</string>
+    <string name="mode_study_desc">Analisa mãos encerradas e mesas de fichas fictícias.</string>
+    <string name="mode_live">Ao vivo</string>
+    <string name="mode_live_desc">Bloqueado: exige autorização expressa da plataforma de pôquer.</string>
+    <string name="mode_live_locked">Bloqueado</string>
+</resources>
