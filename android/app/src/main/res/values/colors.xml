@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="poker_background">#FF0B0D0F</color>
+    <color name="poker_surface">#FF16191D</color>
+    <color name="poker_emerald">#FF10B981</color>
+    <color name="poker_gold">#FFC9A24B</color>
+</resources>
