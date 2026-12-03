@@ -22,7 +22,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import br.com.pokerai.domain.poker.PokerCard
-import br.com.pokerai.domain.poker.PokerEquityCalculator
+import br.com.pokerai.domain.poker.PokerDecisionAdvisor
 import br.com.pokerai.domain.poker.PokerHandEvaluator
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -33,13 +33,16 @@ fun PokerAnalysisScreen(modifier: Modifier = Modifier) {
     var heroText by remember { mutableStateOf("As Ah") }
     var boardText by remember { mutableStateOf("2d 7c 9h") }
     var opponentsText by remember { mutableStateOf("1") }
+    var potText by remember { mutableStateOf("100") }
+    var callText by remember { mutableStateOf("25") }
     var handResult by remember { mutableStateOf("") }
-    var equityResult by remember { mutableStateOf("") }
+    var adviceResult by remember { mutableStateOf("") }
     var error by remember { mutableStateOf("") }
     var calculating by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
     fun readCards(value: String): List<PokerCard> {
+        if (value.isBlank()) return emptyList()
         val tokens = value.trim().split(Regex("\\s+")).filter { it.isNotBlank() }
         return tokens.map { token ->
             require(token.length in 2..3) { "Use cartas como As, Kh, 10d." }
@@ -56,6 +59,12 @@ fun PokerAnalysisScreen(modifier: Modifier = Modifier) {
         }
     }
 
+    fun parseAmount(value: String, field: String): Double {
+        val parsed = value.trim().replace(",", ".").toDoubleOrNull()
+        require(parsed != null && parsed >= 0.0) { "Informe um valor válido para $field." }
+        return parsed
+    }
+
     val hero = runCatching { readCards(heroText) }.getOrNull()
     val board = runCatching { readCards(boardText) }.getOrNull()
     val inputsValid = hero != null && hero.size == 2 && board != null && board.size <= 5 &&
@@ -63,30 +72,54 @@ fun PokerAnalysisScreen(modifier: Modifier = Modifier) {
 
     Column(
         modifier = modifier.fillMaxSize().padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Text("ANÁLISE DE PÔQUER", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.primary)
-        Text("Digite suas cartas e as cartas comunitárias. Naipes: s = espadas, h = copas, d = ouros, c = paus.", style = MaterialTheme.typography.bodySmall)
+        Text("ANÁLISE E CONSELHO", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.primary)
+        Text(
+            "Informe as cartas, adversários, pote atual e quanto falta pagar. O cálculo compara sua equity estimada com o preço do call.",
+            style = MaterialTheme.typography.bodySmall,
+        )
         OutlinedTextField(
             value = heroText,
-            onValueChange = { heroText = it; error = ""; handResult = ""; equityResult = "" },
+            onValueChange = { heroText = it; error = ""; handResult = ""; adviceResult = "" },
             label = { Text("Suas cartas (ex.: As Kh)") },
             modifier = Modifier.fillMaxWidth(),
             singleLine = true,
         )
         OutlinedTextField(
             value = boardText,
-            onValueChange = { boardText = it; error = ""; handResult = ""; equityResult = "" },
-            label = { Text("Mesa / board (ex.: 2d 7c 9h)") },
+            onValueChange = { boardText = it; error = ""; handResult = ""; adviceResult = "" },
+            label = { Text("Cartas comunitárias (vazio no pré-flop)") },
             modifier = Modifier.fillMaxWidth(),
             singleLine = true,
         )
         OutlinedTextField(
             value = opponentsText,
-            onValueChange = { opponentsText = it.filter(Char::isDigit); equityResult = "" },
-            label = { Text("Número de adversários (1 a 9)") },
+            onValueChange = { opponentsText = it.filter(Char::isDigit); adviceResult = "" },
+            label = { Text("Adversários ainda na mão (1 a 9)") },
             modifier = Modifier.fillMaxWidth(),
             singleLine = true,
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedTextField(
+                value = potText,
+                onValueChange = { potText = it; adviceResult = "" },
+                label = { Text("Pote atual (BRL/fichas)") },
+                modifier = Modifier.weight(1f),
+                singleLine = true,
+            )
+            OutlinedTextField(
+                value = callText,
+                onValueChange = { callText = it; adviceResult = "" },
+                label = { Text("Valor para pagar") },
+                modifier = Modifier.weight(1f),
+                singleLine = true,
+            )
+        }
+        Text(
+            "Considere que o pote informado já inclui a aposta do adversário que você precisa pagar.",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(
@@ -109,43 +142,58 @@ fun PokerAnalysisScreen(modifier: Modifier = Modifier) {
                     if (opponents == null || opponents !in 1..9) {
                         error = "Informe de 1 a 9 adversários."
                     } else {
-                        calculating = true
-                        error = ""
-                        scope.launch {
-                            runCatching {
-                                withContext(Dispatchers.Default) {
-                                    PokerEquityCalculator.calculate(h, b, opponents, 12_000)
+                        val amounts = runCatching {
+                            parseAmount(potText, "pote") to parseAmount(callText, "valor para pagar")
+                        }
+                        if (amounts.isFailure) {
+                            error = amounts.exceptionOrNull()?.message ?: "Confira os valores."
+                        } else {
+                            val (pot, call) = amounts.getOrThrow()
+                            calculating = true
+                            error = ""
+                            adviceResult = ""
+                            scope.launch {
+                                runCatching {
+                                    withContext(Dispatchers.Default) {
+                                        PokerDecisionAdvisor.analyze(h, b, opponents, pot, call, 10_000)
+                                    }
+                                }.onSuccess { advice ->
+                                    adviceResult = buildString {
+                                        appendLine(advice.recommendation)
+                                        appendLine(advice.explanation)
+                                        appendLine("Equity estimada: %.1f%%".format(advice.equityPercent))
+                                        appendLine("Vitória: %.1f%% • Empate: %.1f%%".format(advice.winPercent, advice.tiePercent))
+                                        if (advice.potOddsPercent != null) appendLine("Equity mínima do pote: %.1f%%".format(advice.potOddsPercent))
+                                        appendLine("Força atual: §{advice.handDescription}")
+                                        append(advice.confidenceNote)
+                                    }.replace("§", "$")
+                                }.onFailure {
+                                    error = it.message ?: "Não foi possível analisar esta situação."
                                 }
-                            }.onSuccess {
-                                equityResult = "Equity estimada: %.1f%%\nVitória: %.1f%% • Empate: %.1f%%".format(
-                                    it.equityPercent, it.winPercent, it.tiePercent,
-                                )
-                            }.onFailure {
-                                error = it.message ?: "Não foi possível calcular."
+                                calculating = false
                             }
-                            calculating = false
                         }
                     }
                 },
                 enabled = inputsValid && !calculating,
                 modifier = Modifier.weight(1f),
-            ) { Text("Calcular equity") }
+            ) { Text("Analisar decisão") }
         }
         if (calculating) CircularProgressIndicator()
-        if (handResult.isNotBlank() || equityResult.isNotBlank()) {
+        if (handResult.isNotBlank() || adviceResult.isNotBlank()) {
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
             ) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (handResult.isNotBlank()) Text("Melhor mão: $handResult", style = MaterialTheme.typography.titleMedium)
-                    if (equityResult.isNotBlank()) Text(equityResult, style = MaterialTheme.typography.bodyLarge)
+                    if (adviceResult.isNotBlank()) Text(adviceResult, style = MaterialTheme.typography.bodyMedium)
                 }
             }
         }
         if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
         Text(
-            "Estimativa educativa por simulação. Não prevê o resultado real nem garante lucro. Use apenas para estudo ou onde a assistência seja permitida.",
+            "Ferramenta educativa: a simulação não conhece as cartas reais dos adversários nem todos os fatores de uma mesa. Use somente onde assistência seja permitida; estimativas não garantem resultados financeiros.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
