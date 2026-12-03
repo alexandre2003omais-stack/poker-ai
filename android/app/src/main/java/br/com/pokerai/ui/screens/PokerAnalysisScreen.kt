@@ -163,6 +163,21 @@ fun PokerAnalysisScreen(
                     summary.potBrl?.let { detectedPot ->
                         Text("Texto possivelmente identificado como pote: $detectedPot (sem unidade confirmada) — confira na mesa antes de usar.", style = MaterialTheme.typography.bodySmall)
                     }
+                    if (summary.moneyObservations.isNotEmpty()) {
+                        Text("Valores encontrados na tela (posição aproximada):", style = MaterialTheme.typography.labelMedium)
+                        summary.moneyObservations.take(12).forEach { money ->
+                            val label = if (money.isPotCandidate) "POTE — conferir" else "Valor — origem não confirmada"
+                            Text(
+                                "$label: BRL ${money.amount} • ${money.region} (${money.centerXPercent}%, ${money.centerYPercent}%)",
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                        }
+                        Text(
+                            "Os valores são transcrições do OCR. O app ainda não associa automaticamente cada valor a um jogador ou aposta.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                     if (summary.actionLabels.isNotEmpty()) {
                         Text("Ações visíveis: ${summary.actionLabels.joinToString(" • ")}", style = MaterialTheme.typography.bodySmall)
                     }
