@@ -2,6 +2,7 @@ package br.com.pokerai.ui.navigation
 
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Calculate
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.School
@@ -25,6 +26,7 @@ import br.com.pokerai.domain.model.AnalysisRecord
 import br.com.pokerai.ui.screens.ConnectionState
 import br.com.pokerai.ui.screens.DashboardScreen
 import br.com.pokerai.ui.screens.HistoryScreen
+import br.com.pokerai.ui.screens.PokerAnalysisScreen
 import br.com.pokerai.ui.screens.SettingsScreen
 import br.com.pokerai.ui.screens.TrainingScreen
 
@@ -37,6 +39,7 @@ private data class NavigationItem(
 private val navigationItems = listOf(
     NavigationItem("painel", R.string.nav_dashboard, Icons.Default.Home),
     NavigationItem("historico", R.string.nav_history, Icons.Default.History),
+    NavigationItem("analise", R.string.nav_analysis, Icons.Default.Calculate),
     NavigationItem("treino", R.string.nav_training, Icons.Default.School),
     NavigationItem("ajustes", R.string.nav_settings, Icons.Default.Settings),
 )
@@ -88,6 +91,7 @@ fun PokerNavigation(
                 )
             }
             composable("historico") { HistoryScreen(records = records) }
+            composable("analise") { PokerAnalysisScreen() }
             composable("treino") { TrainingScreen() }
             composable("ajustes") { SettingsScreen() }
         }
