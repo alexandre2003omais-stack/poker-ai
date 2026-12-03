@@ -7,8 +7,8 @@ import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
- * On-device OCR for authorized study/replay captures.
- * It extracts visible text only; playing-card artwork needs a separate visual classifier.
+ * On-device OCR for user-authorized study captures.
+ * It reads visible labels and numbers; card faces require a separate image classifier.
  */
 class PokerTableTextRecognizer(
     private val onText: (String) -> Unit,
@@ -22,7 +22,15 @@ class PokerTableTextRecognizer(
             image.close()
             return
         }
-        val input = InputImage.fromMediaImage(image, 0)
+        val input = try {
+            InputImage.fromMediaImage(image, 0)
+        } catch (error: Exception) {
+            image.close()
+            processing.set(false)
+            onError(error)
+            return
+        }
+
         recognizer.process(input)
             .addOnSuccessListener { result ->
                 val text = result.textBlocks.joinToString(" | ") { it.text.trim() }.trim()
