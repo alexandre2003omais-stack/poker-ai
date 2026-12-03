@@ -21,6 +21,8 @@ class PokerDecisionAdvisorTest {
         assertEquals(25.0, advice.potOddsPercent!!, 0.0001)
         assertTrue(advice.equityPercent in 0.0..100.0)
         assertTrue(advice.recommendation.isNotBlank())
+        assertTrue(advice.riskSummary.isNotBlank())
+        assertTrue(advice.nextStreetPlan.isNotBlank())
     }
 
     @Test
@@ -37,5 +39,7 @@ class PokerDecisionAdvisorTest {
 
         assertNull(advice.potOddsPercent)
         assertTrue(advice.explanation.contains("Não há valor pendente"))
+        assertTrue(advice.riskSummary.isNotBlank())
+        assertTrue(advice.nextStreetPlan.contains("Flop"))
     }
 }

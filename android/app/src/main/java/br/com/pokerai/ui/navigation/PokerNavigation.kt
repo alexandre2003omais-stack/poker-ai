@@ -97,7 +97,7 @@ fun PokerNavigation(
                 )
             }
             composable("historico") { HistoryScreen(records = records) }
-            composable("analise") { PokerAnalysisScreen() }
+            composable("analise") { PokerAnalysisScreen(captureReadout = liveReadout) }
             composable("simulador") { PokerSimulatorScreen() }
             composable("treino") { TrainingScreen() }
             composable("ajustes") { SettingsScreen() }

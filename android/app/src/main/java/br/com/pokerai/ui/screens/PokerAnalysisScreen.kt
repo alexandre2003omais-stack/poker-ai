@@ -23,6 +23,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import br.com.pokerai.capture.PokerCaptureReadout
 import br.com.pokerai.domain.poker.PokerCard
 import br.com.pokerai.domain.poker.PokerDecisionAdvice
 import br.com.pokerai.domain.poker.PokerDecisionAdvisor
@@ -32,7 +33,10 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 @Composable
-fun PokerAnalysisScreen(modifier: Modifier = Modifier) {
+fun PokerAnalysisScreen(
+    modifier: Modifier = Modifier,
+    captureReadout: PokerCaptureReadout = PokerCaptureReadout(),
+) {
     var heroText by remember { mutableStateOf("") }
     var boardText by remember { mutableStateOf("") }
     var opponentsText by remember { mutableStateOf("1") }
@@ -73,7 +77,7 @@ fun PokerAnalysisScreen(modifier: Modifier = Modifier) {
 
     val hero = runCatching { readCards(heroText) }.getOrNull()
     val board = runCatching { readCards(boardText) }.getOrNull()
-    val inputsValid = hero != null && hero.size == 2 && board != null && board.size <= 5 &&
+    val inputsValid = hero != null && hero.size == 2 && board != null && board.size in listOf(0, 3, 4, 5) &&
         (hero + board).distinct().size == (hero + board).size
 
     Column(
@@ -93,6 +97,45 @@ fun PokerAnalysisScreen(modifier: Modifier = Modifier) {
                     "Por enquanto, capturar a tela só mostra os textos que o OCR encontrou. Ela ainda não reconhece suas cartas nem envia a jogada automaticamente para o coach. Por isso, confirme e preencha os dados abaixo antes de pedir uma recomendação.",
                     style = MaterialTheme.typography.bodySmall,
                 )
+            }
+        }
+
+
+        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
+            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("DADOS RECEBIDOS DA CAPTURA", style = MaterialTheme.typography.titleSmall)
+                Text(
+                    if (captureReadout.active) "Captura ativa — contexto recebido em tempo real."
+                    else "Última leitura disponível — a captura está parada.",
+                    style = MaterialTheme.typography.bodySmall,
+                )
+                val ranks = captureReadout.summary?.cardRanks.orEmpty()
+                if (ranks.isNotEmpty()) {
+                    Text("Ranks encontrados (ainda sem naipes):", style = MaterialTheme.typography.labelMedium)
+                    Text(
+                        ranks.joinToString("  •  ") { "${it.slot}: ${it.rank}" },
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                    Text(
+                        "Confira visualmente cada carta e preencha os naipes abaixo. Rank isolado não é uma carta completa.",
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                } else {
+                    Text("Nenhum rank de carta foi confirmado pela leitura atual. Não vamos inventar cartas.", style = MaterialTheme.typography.bodySmall)
+                }
+                captureReadout.summary?.let { summary ->
+                    summary.potBrl?.let { detectedPot ->
+                        Text("Texto possivelmente identificado como pote: $detectedPot — confira na mesa antes de usar.", style = MaterialTheme.typography.bodySmall)
+                    }
+                    if (summary.actionLabels.isNotEmpty()) {
+                        Text("Ações visíveis: ${summary.actionLabels.joinToString(" • ")}", style = MaterialTheme.typography.bodySmall)
+                    }
+                    if (summary.topTexts.isNotEmpty() || summary.centerTexts.isNotEmpty()) {
+                        Text("OCR: ${(summary.topTexts + summary.centerTexts).distinct().take(8).joinToString(" • ")}", style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+                captureReadout.lastError?.let { Text("Falha na leitura: $it", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
             }
         }
 
@@ -152,6 +195,7 @@ fun PokerAnalysisScreen(modifier: Modifier = Modifier) {
                         val h = readCards(heroText)
                         val b = readCards(boardText)
                         require(h.size == 2) { "Informe exatamente suas duas cartas." }
+                        require(b.size in listOf(0, 3, 4, 5)) { "A mesa deve ter 0 cartas (pré-flop), 3 (flop), 4 (turn) ou 5 (river)." }
                         require((h + b).distinct().size == h.size + b.size) { "Há cartas repetidas." }
                         require(h.size + b.size >= 5) { "Para avaliar a mão, informe pelo menos o flop." }
                         PokerHandEvaluator.bestOf(h + b).describe()
@@ -168,6 +212,7 @@ fun PokerAnalysisScreen(modifier: Modifier = Modifier) {
                     val opponents = opponentsText.toIntOrNull()
                     val parsed = runCatching {
                         require(h.size == 2) { "Informe suas duas cartas." }
+                        require(b.size in listOf(0, 3, 4, 5)) { "A mesa deve ter 0, 3, 4 ou 5 cartas comunitárias." }
                         require(opponents != null && opponents in 1..9) { "Informe de 1 a 9 adversários." }
                         require((h + b).distinct().size == h.size + b.size) { "Há cartas repetidas." }
                         parseAmount(potText, "pote") to parseAmount(callText, "valor para pagar")
@@ -220,6 +265,14 @@ fun PokerAnalysisScreen(modifier: Modifier = Modifier) {
                     Text("ORIENTAÇÃO DO COACH", style = MaterialTheme.typography.labelLarge)
                     Text(result.recommendation, style = MaterialTheme.typography.headlineSmall)
                     Text(result.explanation, style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("RISCO DA DECISÃO", style = MaterialTheme.typography.titleMedium)
+                    Text(result.riskSummary, style = MaterialTheme.typography.bodyMedium)
+                    Text("PLANO PARA A PRÓXIMA STREET", style = MaterialTheme.typography.titleMedium)
+                    Text(result.nextStreetPlan, style = MaterialTheme.typography.bodyMedium)
                 }
             }
             Card(Modifier.fillMaxWidth()) {

@@ -9,6 +9,8 @@ data class PokerDecisionAdvice(
     val explanation: String,
     val handDescription: String,
     val confidenceNote: String,
+    val riskSummary: String,
+    val nextStreetPlan: String,
 )
 
 object PokerDecisionAdvisor {
@@ -42,7 +44,7 @@ object PokerDecisionAdvisor {
         val recommendation: String
         val explanation: String
         if (amountToCall <= 0.0) {
-            recommendation = if (equity.equityPercent >= 58.0) "Mão favorável: considere apostar por valor"
+            recommendation = if (equity.equityPercent >= 58.0) "Cenário-base favorável: considere apostar por valor"
             else "Pode dar mesa e controlar o pote"
             explanation = "Não há valor pendente para pagar. A equity estimada contra $opponents adversário(s) é %.1f%%.".format(equity.equityPercent)
         } else {
@@ -50,18 +52,40 @@ object PokerDecisionAdvisor {
             val margin = equity.equityPercent - required
             when {
                 margin >= 8.0 -> {
-                    recommendation = "Pagar é matematicamente favorável"
-                    explanation = "Sua equity estimada supera a equity mínima do pote em %.1f pontos percentuais.".format(margin)
+                    recommendation = "Call favorável no cenário-base"
+                    explanation = "Contra mãos aleatórias, sua equity estimada supera o preço do pote em %.1f pontos. Ranges reais mais fortes podem inverter a decisão.".format(margin)
                 }
                 margin >= 0.0 -> {
-                    recommendation = "Pagar é próximo do limite"
+                    recommendation = "Call marginal no cenário-base"
                     explanation = "A vantagem estimada é pequena (%.1f pontos). Considere posição, ação anterior e apostas futuras.".format(margin)
                 }
                 else -> {
-                    recommendation = "Desistir tende a ser melhor"
-                    explanation = "A equity estimada fica %.1f pontos abaixo do preço exigido pelo pote.".format(-margin)
+                    recommendation = "Fold é a opção mais conservadora"
+                    explanation = "Contra mãos aleatórias, a equity estimada fica %.1f pontos abaixo do preço do pote; sem leitura do range, evite tratar isso como certeza.".format(-margin)
                 }
             }
+        }
+
+
+        val riskSummary = when {
+            amountToCall > 0.0 && (potOdds == null || equity.equityPercent < potOdds) ->
+                "Risco alto de pagar caro: a estimativa contra mãos aleatórias não alcança o preço do pote. Uma aposta forte ou um raise atrás pode piorar ainda mais o cenário."
+            amountToCall > 0.0 && equity.equityPercent < (potOdds ?: 0.0) + 8.0 ->
+                "Risco de decisão marginal: a pequena vantagem pode desaparecer contra um range mais forte. Cuidado com raises, jogadores por agir e apostas grandes em streets futuras."
+            board.size >= 3 ->
+                "Observe draws de sequência e flush, cartas que completam esses projetos e mudanças de ação. Uma mão feita agora pode perder valor em turns e rivers perigosos."
+            else ->
+                "Pré-flop, a posição, o tamanho do raise e o perfil de quem entrou na mão mudam bastante a força prática da sua mão."
+        }
+        val nextStreetPlan = when {
+            board.size == 5 ->
+                "River: não há mais cartas por vir. Compare o tamanho da aposta com o pote, pense em quais mãos piores pagariam e evite pagar apenas para matar a curiosidade."
+            board.size == 4 ->
+                "River: antes de pagar ou apostar, reavalie se o turn completou flushes ou sequências. No river, priorize o valor da aposta e o range provável do adversário."
+            board.size == 3 ->
+                "Turn: observe se a próxima carta completa draws. Se o adversário apostar grande, reavalie a força da sua mão e não se prenda ao dinheiro já investido."
+            else ->
+                "Flop: após ver três cartas, reavalie sua mão, draws e textura do board. Não continue automaticamente só porque tinha uma mão forte pré-flop."
         }
 
         return PokerDecisionAdvice(
@@ -72,7 +96,9 @@ object PokerDecisionAdvisor {
             recommendation = recommendation,
             explanation = explanation,
             handDescription = handDescription,
-            confidenceNote = "Estimativa Monte Carlo com $trials simulações. Não conhece as cartas reais dos adversários, ranges, posição, histórico de apostas ou tells; não é garantia nem substitui julgamento.",
+            confidenceNote = "Estimativa Monte Carlo com $trials simulações contra mãos aleatórias. Não modela ranges reais, posição, histórico de apostas ou tells; não é garantia nem substitui julgamento.",
+            riskSummary = riskSummary,
+            nextStreetPlan = nextStreetPlan,
         )
     }
 }
