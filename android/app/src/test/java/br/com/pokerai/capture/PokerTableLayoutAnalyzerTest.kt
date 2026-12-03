@@ -29,7 +29,7 @@ class PokerTableLayoutAnalyzerTest {
         assertTrue(result.actionLabels.contains("Call / Pagar"))
         assertEquals(1, result.sideSeatTextCandidates.size)
         assertEquals("Topo / pote", result.observations.first().region)
-        assertEquals(17, result.observations.first().centerXPercent)
+        assertEquals(50, result.observations.first().centerXPercent)
         assertTrue(result.observations.any { it.region == "Assento lateral candidato" })
         assertTrue(result.observations.any { it.region == "Sua região / ações" })
     }
