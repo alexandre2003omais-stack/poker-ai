@@ -1,11 +1,8 @@
 package br.com.pokerai.capture
 
 /**
- * Screen-space candidates for a common portrait poker-table layout.
- *
- * These are crop hints only. They are NOT detected cards and must never be
- * passed to the decision advisor as identified ranks or suits. Real card
- * recognition requires calibration against the poker site's own card artwork.
+ * Calibrated crop hints for the portrait Brasa Poker layout seen in the
+ * supplied screenshots. These are screen regions, not proof that a card exists.
  */
 data class NormalizedCardRegion(
     val slot: String,
@@ -23,20 +20,17 @@ data class NormalizedCardRegion(
 
 object PokerCardRegionPlanner {
     /**
-     * Returns likely board (five) and hero (two) card crop locations.
-     * Coordinates are normalized to the full captured frame.
-     *
-     * Layouts vary by platform, orientation and table theme. Callers must treat
-     * these regions as low-confidence candidates until calibrated.
+     * Five centered community-card slots and two hero-card slots.
+     * The three-card flop occupies the middle three board slots.
      */
     fun portraitCandidates(widthPx: Int, heightPx: Int): List<NormalizedCardRegion> {
         require(widthPx > 0 && heightPx > 0)
         require(heightPx >= widthPx) {
-            "Portrait candidate layout is not suitable for a landscape capture"
+            "Brasa portrait calibration is not suitable for a landscape capture"
         }
 
         val regions = mutableListOf<NormalizedCardRegion>()
-        val boardWidth = 0.105f
+        val boardWidth = 0.076f
         val boardGap = 0.012f
         val boardTotal = boardWidth * 5 + boardGap * 4
         val boardStart = (1f - boardTotal) / 2f
@@ -45,26 +39,16 @@ object PokerCardRegionPlanner {
             regions += NormalizedCardRegion(
                 slot = "board_${index + 1}",
                 left = left,
-                top = 0.405f,
+                top = 0.435f,
                 right = left + boardWidth,
-                bottom = 0.555f,
+                bottom = 0.515f,
             )
         }
 
-        val heroWidth = 0.13f
-        val heroGap = 0.025f
-        val heroTotal = heroWidth * 2 + heroGap
-        val heroStart = (1f - heroTotal) / 2f
-        repeat(2) { index ->
-            val left = heroStart + index * (heroWidth + heroGap)
-            regions += NormalizedCardRegion(
-                slot = "hero_${index + 1}",
-                left = left,
-                top = 0.755f,
-                right = left + heroWidth,
-                bottom = 0.925f,
-            )
-        }
+        // Brasa displays the player's two hole cards near the lower-right edge
+        // of the table, above the "SUA MÃO" label.
+        regions += NormalizedCardRegion("hero_1", 0.565f, 0.675f, 0.680f, 0.785f)
+        regions += NormalizedCardRegion("hero_2", 0.680f, 0.675f, 0.795f, 0.785f)
         return regions
     }
 }
