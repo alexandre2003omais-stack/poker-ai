@@ -23,6 +23,15 @@ data class PokerCardRankObservation(
     val centerYPercent: Int,
 )
 
+data class PokerMoneyObservation(
+    val rawText: String,
+    val amount: String,
+    val centerXPercent: Int,
+    val centerYPercent: Int,
+    val region: String,
+    val isPotCandidate: Boolean,
+)
+
 data class PokerTableTextSnapshot(
     val widthPx: Int,
     val heightPx: Int,
@@ -38,6 +47,7 @@ data class PokerTableLayoutSummary(
     val sideSeatTextCandidates: List<String>,
     val observations: List<PokerTableTextObservation> = emptyList(),
     val cardRanks: List<PokerCardRankObservation> = emptyList(),
+    val moneyObservations: List<PokerMoneyObservation> = emptyList(),
 ) {
     fun summary(): String {
         val parts = mutableListOf<String>()
@@ -88,7 +98,23 @@ object PokerTableLayoutAnalyzer {
         (hero + blocks.filter { cy(it) >= 0.65f }).forEach { block ->
             actions += PokerTableTextParser.parse(block.text).visibleActions
         }
-        val pot = PokerTableTextParser.parse(top.joinToString(" ") { it.text }).potBrl
+        // Brasa places the pot label in the middle of the felt, not in the header.
+        // Only a line explicitly containing POT/POTE is promoted to a pot candidate.
+        val parsedBlocks = blocks.map { block -> block to PokerTableTextParser.parse(block.text) }
+        val pot = parsedBlocks.firstOrNull { (_, parsed) -> parsed.potBrl != null }?.second?.potBrl
+            ?: PokerTableTextParser.parse(top.joinToString(" ") { it.text }).potBrl
+        val moneyObservations = parsedBlocks.flatMap { (block, parsed) ->
+            parsed.brlAmounts.map { amount ->
+                PokerMoneyObservation(
+                    rawText = block.text,
+                    amount = amount,
+                    centerXPercent = (cx(block) * 100).toInt().coerceIn(0, 100),
+                    centerYPercent = (cy(block) * 100).toInt().coerceIn(0, 100),
+                    region = region(block),
+                    isPotCandidate = parsed.potBrl != null,
+                )
+            }
+        }.distinctBy { listOf(it.rawText, it.centerXPercent, it.centerYPercent) }.take(24)
         val observations = blocks.take(30).map { block ->
             PokerTableTextObservation(
                 text = block.text,
@@ -129,6 +155,7 @@ object PokerTableLayoutAnalyzer {
             sideSeatTextCandidates = sides.map { it.text }.distinct().take(10),
             observations = observations,
             cardRanks = cardRanks,
+            moneyObservations = moneyObservations,
         )
     }
 }

@@ -29,6 +29,26 @@ class PokerTableLayoutAnalyzerTest {
     }
 
     @Test
+    fun detectsPotLabelInCenterAndKeepsMoneyCoordinates() {
+        val snapshot = PokerTableTextSnapshot(
+            widthPx = 1_000,
+            heightPx = 2_000,
+            blocks = listOf(
+                PokerTableTextBlock("Pote BRL 5.580,00", 350, 1_000, 650, 1_060),
+                PokerTableTextBlock("BRL 1.265,00", 520, 1_350, 680, 1_390),
+                PokerTableTextBlock("BRL 500,00", 20, 1_000, 180, 1_060),
+            ),
+        )
+
+        val result = PokerTableLayoutAnalyzer.analyze(snapshot)
+
+        assertEquals("5.580,00", result.potBrl)
+        assertTrue(result.moneyObservations.any { it.isPotCandidate && it.amount == "5.580,00" })
+        assertTrue(result.moneyObservations.any { it.amount == "1.265,00" && it.centerXPercent in 50..70 })
+        assertTrue(result.moneyObservations.any { it.amount == "500,00" && it.region == "Assento lateral candidato" })
+    }
+
+    @Test
     fun groupsTopPotBottomActionsAndSideSeatCandidates() {
         val snapshot = PokerTableTextSnapshot(
             widthPx = 1_000,
