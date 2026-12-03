@@ -24,6 +24,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import br.com.pokerai.domain.poker.PokerCard
+import br.com.pokerai.domain.poker.PokerDecisionAdvice
 import br.com.pokerai.domain.poker.PokerDecisionAdvisor
 import br.com.pokerai.domain.poker.PokerHandEvaluator
 import kotlinx.coroutines.Dispatchers
@@ -32,13 +33,13 @@ import kotlinx.coroutines.withContext
 
 @Composable
 fun PokerAnalysisScreen(modifier: Modifier = Modifier) {
-    var heroText by remember { mutableStateOf("As Ah") }
-    var boardText by remember { mutableStateOf("2d 7c 9h") }
+    var heroText by remember { mutableStateOf("") }
+    var boardText by remember { mutableStateOf("") }
     var opponentsText by remember { mutableStateOf("1") }
-    var potText by remember { mutableStateOf("100") }
-    var callText by remember { mutableStateOf("25") }
+    var potText by remember { mutableStateOf("") }
+    var callText by remember { mutableStateOf("") }
     var handResult by remember { mutableStateOf("") }
-    var adviceResult by remember { mutableStateOf("") }
+    var advice by remember { mutableStateOf<PokerDecisionAdvice?>(null) }
     var error by remember { mutableStateOf("") }
     var calculating by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
@@ -47,7 +48,7 @@ fun PokerAnalysisScreen(modifier: Modifier = Modifier) {
         if (value.isBlank()) return emptyList()
         val tokens = value.trim().split(Regex("\\s+")).filter { it.isNotBlank() }
         return tokens.map { token ->
-            require(token.length in 2..3) { "Use cartas como As, Kh, 10d." }
+            require(token.length in 2..3) { "Use cartas como As, Kh ou 10d." }
             val rankToken = token.dropLast(1).uppercase()
             val rank = when (rankToken) {
                 "A" -> 14
@@ -57,7 +58,10 @@ fun PokerAnalysisScreen(modifier: Modifier = Modifier) {
                 "T", "10" -> 10
                 else -> rankToken.toIntOrNull() ?: -1
             }
-            PokerCard(rank, token.last().lowercaseChar())
+            require(rank in 2..14) { "Carta inválida: $token." }
+            val suit = token.last().lowercaseChar()
+            require(suit in listOf('s', 'h', 'd', 'c')) { "Naipe inválido em $token. Use s, h, d ou c." }
+            PokerCard(rank, suit)
         }
     }
 
@@ -74,130 +78,197 @@ fun PokerAnalysisScreen(modifier: Modifier = Modifier) {
 
     Column(
         modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text("ANÁLISE E CONSELHO", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.primary)
+        Text("COACH DE PÔQUER", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.primary)
         Text(
-            "Informe as cartas, adversários, pote atual e quanto falta pagar. O cálculo compara sua equity estimada com o preço do call.",
-            style = MaterialTheme.typography.bodySmall,
+            "A ideia é receber uma orientação clara: pagar, desistir ou dar mesa — com os números e o motivo.",
+            style = MaterialTheme.typography.bodyMedium,
         )
+
+        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
+            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("IMPORTANTE SOBRE A CAPTURA", style = MaterialTheme.typography.titleSmall)
+                Text(
+                    "Por enquanto, capturar a tela só mostra os textos que o OCR encontrou. Ela ainda não reconhece suas cartas nem envia a jogada automaticamente para o coach. Por isso, confirme e preencha os dados abaixo antes de pedir uma recomendação.",
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+        }
+
+        Text("1. Suas cartas e a mesa", style = MaterialTheme.typography.titleMedium)
         OutlinedTextField(
             value = heroText,
-            onValueChange = { heroText = it; error = ""; handResult = ""; adviceResult = "" },
-            label = { Text("Suas cartas (ex.: As Kh)") },
+            onValueChange = { heroText = it; error = ""; handResult = ""; advice = null },
+            label = { Text("Suas 2 cartas (ex.: As Kh)") },
+            supportingText = { Text("s = espadas • h = copas • d = ouros • c = paus") },
             modifier = Modifier.fillMaxWidth(),
             singleLine = true,
         )
         OutlinedTextField(
             value = boardText,
-            onValueChange = { boardText = it; error = ""; handResult = ""; adviceResult = "" },
-            label = { Text("Cartas comunitárias (vazio no pré-flop)") },
+            onValueChange = { boardText = it; error = ""; handResult = ""; advice = null },
+            label = { Text("Mesa / comunitárias (ex.: 2d 7c 9h)") },
+            supportingText = { Text("Pré-flop: deixe vazio. Flop: 3 cartas. Turn: 4. River: 5.") },
             modifier = Modifier.fillMaxWidth(),
             singleLine = true,
         )
+
+        Text("2. Situação da mão", style = MaterialTheme.typography.titleMedium)
         OutlinedTextField(
             value = opponentsText,
-            onValueChange = { opponentsText = it.filter(Char::isDigit); adviceResult = "" },
-            label = { Text("Adversários ainda na mão (1 a 9)") },
+            onValueChange = { opponentsText = it.filter(Char::isDigit); advice = null },
+            label = { Text("Quantos adversários continuam na mão?") },
             modifier = Modifier.fillMaxWidth(),
             singleLine = true,
         )
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedTextField(
                 value = potText,
-                onValueChange = { potText = it; adviceResult = "" },
-                label = { Text("Pote atual (BRL/fichas)") },
+                onValueChange = { potText = it; advice = null },
+                label = { Text("Tamanho do pote") },
+                supportingText = { Text("Antes do seu call") },
                 modifier = Modifier.weight(1f),
                 singleLine = true,
             )
             OutlinedTextField(
                 value = callText,
-                onValueChange = { callText = it; adviceResult = "" },
-                label = { Text("Valor para pagar") },
+                onValueChange = { callText = it; advice = null },
+                label = { Text("Quanto precisa pagar?") },
                 modifier = Modifier.weight(1f),
                 singleLine = true,
             )
         }
         Text(
-            "Considere que o pote informado já inclui a aposta do adversário que você precisa pagar.",
-            style = MaterialTheme.typography.labelSmall,
+            "Use sempre a mesma unidade: fichas ou reais. Exemplo: pote 100 e call 25.",
+            style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(
                 onClick = {
                     runCatching {
                         val h = readCards(heroText)
                         val b = readCards(boardText)
+                        require(h.size == 2) { "Informe exatamente suas duas cartas." }
+                        require((h + b).distinct().size == h.size + b.size) { "Há cartas repetidas." }
+                        require(h.size + b.size >= 5) { "Para avaliar a mão, informe pelo menos o flop." }
                         PokerHandEvaluator.bestOf(h + b).describe()
                     }.onSuccess { handResult = it; error = "" }
                         .onFailure { error = it.message ?: "Confira as cartas." }
                 },
                 enabled = inputsValid && (hero!!.size + board!!.size >= 5),
                 modifier = Modifier.weight(1f),
-            ) { Text("Avaliar mão") }
+            ) { Text("Ver minha mão") }
             Button(
                 onClick = {
                     val h = hero ?: return@Button
                     val b = board ?: return@Button
                     val opponents = opponentsText.toIntOrNull()
-                    if (opponents == null || opponents !in 1..9) {
-                        error = "Informe de 1 a 9 adversários."
+                    val parsed = runCatching {
+                        require(h.size == 2) { "Informe suas duas cartas." }
+                        require(opponents != null && opponents in 1..9) { "Informe de 1 a 9 adversários." }
+                        require((h + b).distinct().size == h.size + b.size) { "Há cartas repetidas." }
+                        parseAmount(potText, "pote") to parseAmount(callText, "valor para pagar")
+                    }
+                    if (parsed.isFailure) {
+                        error = parsed.exceptionOrNull()?.message ?: "Confira os dados."
                     } else {
-                        val amounts = runCatching {
-                            parseAmount(potText, "pote") to parseAmount(callText, "valor para pagar")
-                        }
-                        if (amounts.isFailure) {
-                            error = amounts.exceptionOrNull()?.message ?: "Confira os valores."
-                        } else {
-                            val (pot, call) = amounts.getOrThrow()
-                            calculating = true
-                            error = ""
-                            adviceResult = ""
-                            scope.launch {
-                                runCatching {
-                                    withContext(Dispatchers.Default) {
-                                        PokerDecisionAdvisor.analyze(h, b, opponents, pot, call, 10_000)
-                                    }
-                                }.onSuccess { advice ->
-                                    adviceResult = buildString {
-                                        appendLine(advice.recommendation)
-                                        appendLine(advice.explanation)
-                                        appendLine("Equity estimada: %.1f%%".format(advice.equityPercent))
-                                        appendLine("Vitória: %.1f%% • Empate: %.1f%%".format(advice.winPercent, advice.tiePercent))
-                                        if (advice.potOddsPercent != null) appendLine("Equity mínima do pote: %.1f%%".format(advice.potOddsPercent))
-                                        appendLine("Força atual: §{advice.handDescription}")
-                                        append(advice.confidenceNote)
-                                    }.replace("§", "$")
-                                }.onFailure {
-                                    error = it.message ?: "Não foi possível analisar esta situação."
+                        val (pot, call) = parsed.getOrThrow()
+                        calculating = true
+                        error = ""
+                        advice = null
+                        scope.launch {
+                            runCatching {
+                                withContext(Dispatchers.Default) {
+                                    PokerDecisionAdvisor.analyze(h, b, opponents!!, pot, call, 10_000)
                                 }
-                                calculating = false
-                            }
+                            }.onSuccess { advice = it }
+                                .onFailure { error = it.message ?: "Não foi possível analisar esta situação." }
+                            calculating = false
                         }
                     }
                 },
-                enabled = inputsValid && !calculating,
+                enabled = inputsValid && !calculating && potText.isNotBlank() && callText.isNotBlank(),
                 modifier = Modifier.weight(1f),
-            ) { Text("Analisar decisão") }
+            ) { Text("O que devo fazer?") }
         }
-        if (calculating) CircularProgressIndicator()
-        if (handResult.isNotBlank() || adviceResult.isNotBlank()) {
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-            ) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (handResult.isNotBlank()) Text("Melhor mão: $handResult", style = MaterialTheme.typography.titleMedium)
-                    if (adviceResult.isNotBlank()) Text(adviceResult, style = MaterialTheme.typography.bodyMedium)
+
+        if (calculating) {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                CircularProgressIndicator()
+                Text("Analisando milhares de cenários...")
+            }
+        }
+
+        if (handResult.isNotBlank()) {
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(14.dp)) {
+                    Text("Sua mão agora", style = MaterialTheme.typography.titleSmall)
+                    Text(handResult, style = MaterialTheme.typography.titleLarge)
                 }
             }
         }
+
+        advice?.let { result ->
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
+            ) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("ORIENTAÇÃO DO COACH", style = MaterialTheme.typography.labelLarge)
+                    Text(result.recommendation, style = MaterialTheme.typography.headlineSmall)
+                    Text(result.explanation, style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Os números por trás da decisão", style = MaterialTheme.typography.titleMedium)
+                    MetricLine("Sua equity estimada", "%.1f%%".format(result.equityPercent))
+                    MetricLine("Chance de vencer", "%.1f%%".format(result.winPercent))
+                    MetricLine("Chance de empatar", "%.1f%%".format(result.tiePercent))
+                    result.potOddsPercent?.let { MetricLine("Equity mínima para pagar", "%.1f%%".format(it)) }
+                    MetricLine("Sua mão neste momento", result.handDescription)
+                }
+            }
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("Como pensar como um jogador melhor", style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        when {
+                            result.potOddsPercent == null -> "Sem aposta para pagar, pense em quais mãos piores podem continuar pagando uma aposta sua. Se poucas mãos piores pagam, controlar o pote pode ser melhor."
+                            result.equityPercent > result.potOddsPercent + 8 -> "O preço do call parece bom pela simulação. Antes de pagar, confira se há aumento possível atrás de você e se a estimativa combina com a ação do adversário."
+                            result.equityPercent >= result.potOddsPercent -> "Você está perto do limite matemático. Posição, tamanho das apostas e perfil do adversário podem mudar a decisão; evite se comprometer com uma mão marginal."
+                            else -> "A simulação indica que o preço está caro. Não pague só por curiosidade ou porque já colocou fichas no pote. Desistir preserva suas fichas para uma situação melhor."
+                        },
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    Text(
+                        "Amostra: 10.000 simulações. " + result.confidenceNote,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
+
         if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
         Text(
-            "Ferramenta educativa: a simulação não conhece as cartas reais dos adversários nem todos os fatores de uma mesa. Use somente onde assistência seja permitida; estimativas não garantem resultados financeiros.",
+            "Limite atual: o coach estima sua equity contra mãos aleatórias. Ainda não considera ranges reais, posição, histórico de apostas ou leitura dos adversários. Use apenas em mesas onde ferramentas de assistência são permitidas; nenhuma recomendação garante lucro.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+    }
+}
+
+@Composable
+private fun MetricLine(label: String, value: String) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Text(label, style = MaterialTheme.typography.bodyMedium)
+        Text(value, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
     }
 }
