@@ -83,6 +83,10 @@ class ScreenCaptureService : Service() {
                 latestRecognizedText = PokerTableTextParser.parse(recognized).summary()
                 getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, buildNotification())
             },
+            onSnapshot = { snapshot ->
+                latestRecognizedText = PokerTableLayoutAnalyzer.analyze(snapshot).summary()
+                getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, buildNotification())
+            },
         )
         imageReader?.setOnImageAvailableListener({ reader ->
             val frame = reader.acquireLatestImage()
