@@ -42,4 +42,40 @@ class PokerDecisionAdvisorTest {
         assertTrue(advice.riskSummary.isNotBlank())
         assertTrue(advice.nextStreetPlan.contains("Flop"))
     }
+
+    @Test
+    fun rejectsIncompleteCommunityBoard() {
+        val error = runCatching {
+            PokerDecisionAdvisor.analyze(
+                hero = listOf(PokerCard(14, 's'), PokerCard(13, 's')),
+                board = listOf(PokerCard(2, 'd'), PokerCard(7, 'c')),
+                opponents = 1,
+                currentPot = 20.0,
+                amountToCall = 5.0,
+                trials = 100,
+                seed = 1,
+            )
+        }.exceptionOrNull()
+
+        assertTrue(error is IllegalArgumentException)
+        assertTrue(error?.message.orEmpty().contains("0, 3, 4 ou 5"))
+    }
+
+    @Test
+    fun rejectsNonFinitePotValues() {
+        val error = runCatching {
+            PokerDecisionAdvisor.analyze(
+                hero = listOf(PokerCard(14, 's'), PokerCard(13, 's')),
+                board = emptyList(),
+                opponents = 1,
+                currentPot = Double.NaN,
+                amountToCall = 5.0,
+                trials = 100,
+                seed = 1,
+            )
+        }.exceptionOrNull()
+
+        assertTrue(error is IllegalArgumentException)
+    }
+
 }

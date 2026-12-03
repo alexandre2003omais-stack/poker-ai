@@ -23,10 +23,12 @@ object PokerDecisionAdvisor {
         trials: Int = 10_000,
         seed: Int? = null,
     ): PokerDecisionAdvice {
-        require(currentPot >= 0.0) { "O pote não pode ser negativo." }
-        require(amountToCall >= 0.0) { "O valor para pagar não pode ser negativo." }
+        require(currentPot.isFinite() && currentPot >= 0.0) { "Informe um pote válido e não negativo." }
+        require(amountToCall.isFinite() && amountToCall >= 0.0) { "Informe um valor para pagar válido e não negativo." }
         require(hero.size == 2) { "Informe suas duas cartas." }
+        require(board.size in listOf(0, 3, 4, 5)) { "A mesa deve ter 0, 3, 4 ou 5 cartas comunitárias." }
         require(opponents in 1..9) { "Informe de 1 a 9 adversários." }
+        require(trials in 1..1_000_000) { "Número de simulações inválido." }
         require((hero + board).distinct().size == hero.size + board.size) {
             "Há cartas repetidas."
         }
