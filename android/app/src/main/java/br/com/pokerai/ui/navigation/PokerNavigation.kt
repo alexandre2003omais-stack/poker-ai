@@ -23,6 +23,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import br.com.pokerai.R
+import br.com.pokerai.capture.PokerCaptureReadout
 import br.com.pokerai.domain.model.AnalysisRecord
 import br.com.pokerai.ui.screens.ConnectionState
 import br.com.pokerai.ui.screens.DashboardScreen
@@ -40,10 +41,9 @@ private data class NavigationItem(
 
 private val navigationItems = listOf(
     NavigationItem("painel", R.string.nav_dashboard, Icons.Default.Home),
-    NavigationItem("historico", R.string.nav_history, Icons.Default.History),
-    NavigationItem("analise", R.string.nav_analysis, Icons.Default.Calculate),
-    NavigationItem("simulador", R.string.nav_simulator, Icons.Default.Casino),
     NavigationItem("treino", R.string.nav_training, Icons.Default.School),
+    NavigationItem("analise", R.string.nav_analysis, Icons.Default.Calculate),
+    NavigationItem("historico", R.string.nav_history, Icons.Default.History),
     NavigationItem("ajustes", R.string.nav_settings, Icons.Default.Settings),
 )
 
@@ -53,6 +53,7 @@ fun PokerNavigation(
     captureActive: Boolean = false,
     onStartCapture: () -> Unit = {},
     onStopCapture: () -> Unit = {},
+    liveReadout: PokerCaptureReadout = PokerCaptureReadout(),
 ) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
@@ -91,6 +92,7 @@ fun PokerNavigation(
                     captureActive = captureActive,
                     onStartCapture = onStartCapture,
                     onStopCapture = onStopCapture,
+                    liveReadout = liveReadout,
                 )
             }
             composable("historico") { HistoryScreen(records = records) }
