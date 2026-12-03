@@ -39,6 +39,7 @@ class ScreenCaptureService : Service() {
         }
 
         createNotificationChannel()
+        PokerCaptureState.setActive(true)
         ServiceCompat.startForeground(
             this,
             NOTIFICATION_ID,
@@ -81,11 +82,17 @@ class ScreenCaptureService : Service() {
         textRecognizer = PokerTableTextRecognizer(
             onText = { recognized ->
                 latestRecognizedText = PokerTableTextParser.parse(recognized).summary()
+                PokerCaptureState.updateText(latestRecognizedText)
                 getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, buildNotification())
             },
             onSnapshot = { snapshot ->
-                latestRecognizedText = PokerTableLayoutAnalyzer.analyze(snapshot).summary()
+                val layout = PokerTableLayoutAnalyzer.analyze(snapshot)
+                latestRecognizedText = layout.summary()
+                PokerCaptureState.updateLayout(layout)
                 getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, buildNotification())
+            },
+            onError = { error ->
+                PokerCaptureState.setError(error.message ?: "Falha ao analisar a imagem.")
             },
         )
         imageReader?.setOnImageAvailableListener({ reader ->
@@ -136,6 +143,7 @@ class ScreenCaptureService : Service() {
     }
 
     private fun stopCapture() {
+        PokerCaptureState.setActive(false)
         virtualDisplay?.release()
         virtualDisplay = null
         imageReader?.close()
