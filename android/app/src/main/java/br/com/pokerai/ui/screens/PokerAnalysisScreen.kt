@@ -77,7 +77,7 @@ fun PokerAnalysisScreen(
 
     val hero = runCatching { readCards(heroText) }.getOrNull()
     val board = runCatching { readCards(boardText) }.getOrNull()
-    val inputsValid = hero != null && hero.size == 2 && board != null && board.size <= 5 &&
+    val inputsValid = hero != null && hero.size == 2 && board != null && board.size in listOf(0, 3, 4, 5) &&
         (hero + board).distinct().size == (hero + board).size
 
     Column(
@@ -195,6 +195,7 @@ fun PokerAnalysisScreen(
                         val h = readCards(heroText)
                         val b = readCards(boardText)
                         require(h.size == 2) { "Informe exatamente suas duas cartas." }
+                        require(b.size in listOf(0, 3, 4, 5)) { "A mesa deve ter 0 cartas (pré-flop), 3 (flop), 4 (turn) ou 5 (river)." }
                         require((h + b).distinct().size == h.size + b.size) { "Há cartas repetidas." }
                         require(h.size + b.size >= 5) { "Para avaliar a mão, informe pelo menos o flop." }
                         PokerHandEvaluator.bestOf(h + b).describe()
@@ -211,6 +212,7 @@ fun PokerAnalysisScreen(
                     val opponents = opponentsText.toIntOrNull()
                     val parsed = runCatching {
                         require(h.size == 2) { "Informe suas duas cartas." }
+                        require(b.size in listOf(0, 3, 4, 5)) { "A mesa deve ter 0, 3, 4 ou 5 cartas comunitárias." }
                         require(opponents != null && opponents in 1..9) { "Informe de 1 a 9 adversários." }
                         require((h + b).distinct().size == h.size + b.size) { "Há cartas repetidas." }
                         parseAmount(potText, "pote") to parseAmount(callText, "valor para pagar")
