@@ -109,7 +109,7 @@ fun PokerAnalysisScreen(
             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("IMPORTANTE SOBRE A CAPTURA", style = MaterialTheme.typography.titleSmall)
                 Text(
-                    "Por enquanto, a captura mostra textos e tenta localizar alguns ranks das cartas. Ela ainda não confirma naipes, não monta a mão completa e não preenche os campos do coach automaticamente. Confira tudo na mesa e informe manualmente os dados antes de pedir uma recomendação.",
+                    "A captura pode localizar alguns ranks e textos da mesa. Ela ainda não confirma naipes nem identifica com segurança pote, stacks, posições ou quem fez cada aposta. Confirme as cartas e informe os valores manualmente; dados incertos nunca devem alimentar uma recomendação.",
                     style = MaterialTheme.typography.bodySmall,
                 )
             }
@@ -166,8 +166,23 @@ fun PokerAnalysisScreen(
                     if (summary.actionLabels.isNotEmpty()) {
                         Text("Ações visíveis: ${summary.actionLabels.joinToString(" • ")}", style = MaterialTheme.typography.bodySmall)
                     }
-                    if (summary.topTexts.isNotEmpty() || summary.centerTexts.isNotEmpty()) {
-                        Text("OCR: ${(summary.topTexts + summary.centerTexts).distinct().take(8).joinToString(" • ")}", style = MaterialTheme.typography.bodySmall)
+                    if (summary.topTexts.isNotEmpty()) {
+                        Text("Textos no topo: ${summary.topTexts.distinct().take(6).joinToString(" • ")}", style = MaterialTheme.typography.bodySmall)
+                    }
+                    if (summary.centerTexts.isNotEmpty()) {
+                        Text("Textos no centro: ${summary.centerTexts.distinct().take(6).joinToString(" • ")}", style = MaterialTheme.typography.bodySmall)
+                    }
+                    if (summary.heroAreaTexts.isNotEmpty()) {
+                        Text("Sua região / ações: ${summary.heroAreaTexts.distinct().take(6).joinToString(" • ")}", style = MaterialTheme.typography.bodySmall)
+                    }
+                    if (summary.sideSeatTextCandidates.isNotEmpty()) {
+                        Text("Textos próximos aos assentos (sem atribuição confirmada): ${summary.sideSeatTextCandidates.distinct().take(8).joinToString(" • ")}", style = MaterialTheme.typography.bodySmall)
+                    }
+                    if (summary.observations.isNotEmpty()) {
+                        Text("Leitura por posição na tela:", style = MaterialTheme.typography.labelMedium)
+                        summary.observations.take(12).forEach { item ->
+                            Text("${item.region} — ${item.text} (${item.centerXPercent}%, ${item.centerYPercent}%)", style = MaterialTheme.typography.bodySmall)
+                        }
                     }
                 }
                 captureReadout.lastError?.let { Text("Falha na leitura: $it", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
