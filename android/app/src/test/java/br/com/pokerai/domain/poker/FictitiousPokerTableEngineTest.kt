@@ -1,7 +1,6 @@
 package br.com.pokerai.domain.poker
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -28,7 +27,7 @@ class FictitiousPokerTableEngineTest {
     }
 
     @Test
-    fun automaticPlayCanCompleteTheWholeHand() {
+    fun automaticPlayEndsWithFoldOrShowdown() {
         var state = FictitiousPokerTableEngine.newHand(seed = 19)
         repeat(4) {
             if (state.street != PracticeStreet.FINISHED) {
@@ -37,7 +36,7 @@ class FictitiousPokerTableEngineTest {
             }
         }
         assertEquals(PracticeStreet.FINISHED, state.street)
-        assertEquals(5, state.visibleBoard.size)
-        assertNotEquals(null, state.winner)
+        assertTrue(state.winner != null)
+        assertTrue(state.history.any { it.contains("POKER AI automático") })
     }
 }
