@@ -6,6 +6,29 @@ import org.junit.Test
 
 class PokerTableLayoutAnalyzerTest {
     @Test
+    fun recognizesOnlyRanksInsideBrasaHeroAndBoardCardSlots() {
+        val snapshot = PokerTableTextSnapshot(
+            widthPx = 1_000,
+            heightPx = 2_000,
+            blocks = listOf(
+                PokerTableTextBlock("6", 315, 930, 333, 970),
+                PokerTableTextBlock("8", 402, 930, 420, 970),
+                PokerTableTextBlock("A", 490, 930, 508, 970),
+                PokerTableTextBlock("A", 610, 1_430, 630, 1_470),
+                PokerTableTextBlock("J", 725, 1_430, 745, 1_470),
+                PokerTableTextBlock("BRL 5,00", 700, 1_100, 790, 1_140),
+            ),
+        )
+
+        val result = PokerTableLayoutAnalyzer.analyze(snapshot)
+
+        assertEquals(
+            listOf("board_1" to "6", "board_2" to "8", "board_3" to "A", "hero_1" to "A", "hero_2" to "J"),
+            result.cardRanks.map { it.slot to it.rank },
+        )
+    }
+
+    @Test
     fun groupsTopPotBottomActionsAndSideSeatCandidates() {
         val snapshot = PokerTableTextSnapshot(
             widthPx = 1_000,
