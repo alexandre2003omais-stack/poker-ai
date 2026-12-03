@@ -32,11 +32,12 @@ object PokerPracticeEngine {
         val names = listOf("Bot Alfa", "Bot Beta", "Bot Gama", "Bot Delta", "Bot Épsilon", "Bot Zeta")
         val holes = List(playerCount) { listOf(deck.removeAt(0), deck.removeAt(0)) }
         val board = List(5) { deck.removeAt(0) }
-        val actions = holes.mapIndexed { index, cards ->
-            decide(cards, random, index)
+        val actions = holes.map { cards -> decide(cards, random) }.toMutableList()
+        if (actions.all { it == BotAction.FOLD }) {
+            val strongest = holes.indices.maxBy { strength(holes[it]) }
+            actions[strongest] = BotAction.CHECK_CALL
         }
         val active = holes.indices.filter { actions[it] != BotAction.FOLD }
-            .ifEmpty { listOf(actions.indices.maxBy { strength(holes[it]) } ) }
         val values = active.associateWith { PokerHandEvaluator.bestOf(holes[it] + board) }
         val best = values.values.maxOrNull()!!
         val winnerIndexes = values.filterValues { it == best }.keys.toList()
@@ -60,7 +61,7 @@ object PokerPracticeEngine {
         return SimulatedHand(board, players, winnerNames, pot, summary)
     }
 
-    private fun decide(cards: List<PokerCard>, random: Random, seat: Int): BotAction {
+    private fun decide(cards: List<PokerCard>, random: Random): BotAction {
         val score = strength(cards)
         return when {
             score >= 0.78 && random.nextDouble() < 0.72 -> BotAction.RAISE
