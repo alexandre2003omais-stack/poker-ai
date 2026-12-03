@@ -58,7 +58,7 @@ fun PokerAnalysisScreen(modifier: Modifier = Modifier) {
 
     val hero = runCatching { readCards(heroText) }.getOrNull()
     val board = runCatching { readCards(boardText) }.getOrNull()
-    val inputsValid = hero?.size == 2 && board != null && board.size <= 5 &&
+    val inputsValid = hero != null && hero.size == 2 && board != null && board.size <= 5 &&
         (hero + board).distinct().size == (hero + board).size
 
     Column(
