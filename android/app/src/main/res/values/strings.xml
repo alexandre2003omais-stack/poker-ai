@@ -4,6 +4,7 @@
 
     <string name="nav_dashboard">Painel</string>
     <string name="nav_history">Histórico</string>
+    <string name="nav_analysis">Análise</string>
     <string name="nav_training">Treino</string>
     <string name="nav_settings">Ajustes</string>
 
