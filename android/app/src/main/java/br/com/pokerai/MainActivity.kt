@@ -11,6 +11,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
+import br.com.pokerai.capture.PokerCaptureState
 import br.com.pokerai.capture.ScreenCaptureService
 import br.com.pokerai.data.local.PokerDatabase
 import br.com.pokerai.data.repository.AnalysisRepository
@@ -55,6 +56,7 @@ class MainActivity : ComponentActivity() {
                 PokerNavigation(
                     records = records,
                     captureActive = captureActive,
+                liveReadout = PokerCaptureState.readout.collectAsState().value,
                     onStartCapture = ::requestScreenCapture,
                     onStopCapture = ::stopScreenCapture,
                 )
