@@ -80,7 +80,7 @@ class ScreenCaptureService : Service() {
         )
         textRecognizer = PokerTableTextRecognizer(
             onText = { recognized ->
-                latestRecognizedText = recognized
+                latestRecognizedText = PokerTableTextParser.parse(recognized).summary()
                 getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, buildNotification())
             },
         )
