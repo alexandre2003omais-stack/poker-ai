@@ -80,6 +80,21 @@ fun PokerAnalysisScreen(
     val inputsValid = hero != null && hero.size == 2 && board != null && board.size in listOf(0, 3, 4, 5) &&
         (hero + board).distinct().size == (hero + board).size
 
+    fun addConfirmedRank(slot: String, detectedRank: String, suit: Char) {
+        val rank = if (detectedRank.equals("T", ignoreCase = true)) "10" else detectedRank.uppercase()
+        val token = "$rank$suit"
+        if (slot.startsWith("hero_")) {
+            val current = heroText.trim().split(Regex("\\s+")).filter { it.isNotBlank() }
+            if (current.none { it.equals(token, ignoreCase = true) }) heroText = (current + token).joinToString(" ")
+        } else {
+            val current = boardText.trim().split(Regex("\\s+")).filter { it.isNotBlank() }
+            if (current.none { it.equals(token, ignoreCase = true) }) boardText = (current + token).joinToString(" ")
+        }
+        error = ""
+        handResult = ""
+        advice = null
+    }
+
     Column(
         modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -118,7 +133,27 @@ fun PokerAnalysisScreen(
                         color = MaterialTheme.colorScheme.primary,
                     )
                     Text(
-                        "Confira visualmente cada carta e preencha os naipes abaixo. Rank isolado não é uma carta completa.",
+                        "Confirme visualmente o naipe antes de adicionar. A leitura fornece apenas o rank; ela não escolhe o naipe por você.",
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                    ranks.forEach { observation ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            Column(Modifier.weight(1f)) {
+                                Text(observation.slot.replace("_", " ").uppercase(), style = MaterialTheme.typography.labelMedium)
+                                Text(observation.rank, style = MaterialTheme.typography.titleMedium)
+                            }
+                            listOf('s' to "♠", 'h' to "♥", 'd' to "♦", 'c' to "♣").forEach { (suit, symbol) ->
+                                Button(
+                                    onClick = { addConfirmedRank(observation.slot, observation.rank, suit) },
+                                ) { Text(symbol) }
+                            }
+                        }
+                    }
+                    Text(
+                        "Os ranks confirmados são adicionados aos campos de cartas. Confira a ordem das comunitárias e corrija qualquer leitura errada antes de analisar.",
                         style = MaterialTheme.typography.bodySmall,
                     )
                 } else {
