@@ -15,6 +15,14 @@ data class PokerTableTextObservation(
     val region: String,
 )
 
+data class PokerCardRankObservation(
+    val slot: String,
+    val rank: String,
+    val rawText: String,
+    val centerXPercent: Int,
+    val centerYPercent: Int,
+)
+
 data class PokerTableTextSnapshot(
     val widthPx: Int,
     val heightPx: Int,
@@ -29,10 +37,14 @@ data class PokerTableLayoutSummary(
     val actionLabels: Set<String>,
     val sideSeatTextCandidates: List<String>,
     val observations: List<PokerTableTextObservation> = emptyList(),
+    val cardRanks: List<PokerCardRankObservation> = emptyList(),
 ) {
     fun summary(): String {
         val parts = mutableListOf<String>()
         parts += "Pote no topo: " + (potBrl?.let { "R$ $it" } ?: "não identificado")
+        if (cardRanks.isNotEmpty()) {
+            parts += "Ranks de cartas lidos: " + cardRanks.joinToString(" ") { "${it.slot}=${it.rank}" }
+        }
         if (sideSeatTextCandidates.isNotEmpty()) {
             parts += "Textos nas laterais: ${sideSeatTextCandidates.size}"
         }
@@ -44,10 +56,12 @@ data class PokerTableLayoutSummary(
 }
 
 /**
- * Groups OCR lines by normalized screen position. Coordinates are observations only:
- * they are not confirmed seats, cards, player identities or chip stacks.
+ * Groups OCR lines by normalized screen position and makes a conservative first
+ * pass at card ranks in the Brasa card slots. Suits are intentionally not guessed.
  */
 object PokerTableLayoutAnalyzer {
+    private val rankPattern = Regex("""^(10|[2-9]|[AJQKT])$""", RegexOption.IGNORE_CASE)
+
     fun analyze(snapshot: PokerTableTextSnapshot): PokerTableLayoutSummary {
         require(snapshot.widthPx > 0 && snapshot.heightPx > 0)
         val width = snapshot.widthPx.toFloat()
@@ -57,7 +71,7 @@ object PokerTableLayoutAnalyzer {
         val blocks = snapshot.blocks.filter { it.text.isNotBlank() }
 
         fun region(block: PokerTableTextBlock): String = when {
-            cy(block) <= 0.22f -> "Topo / pote"
+            cy(block) <= 0.22f -> "Topo / informações da mesa"
             cy(block) >= 0.72f && cx(block) in 0.18f..0.82f -> "Sua região / ações"
             cy(block) in 0.22f..0.72f && cx(block) in 0.18f..0.82f -> "Centro da mesa"
             cy(block) in 0.16f..0.82f && (cx(block) <= 0.18f || cx(block) >= 0.82f) -> "Assento lateral candidato"
@@ -72,8 +86,7 @@ object PokerTableLayoutAnalyzer {
         }
         val actions = linkedSetOf<String>()
         (hero + blocks.filter { cy(it) >= 0.65f }).forEach { block ->
-            val parsed = PokerTableTextParser.parse(block.text)
-            actions += parsed.visibleActions
+            actions += PokerTableTextParser.parse(block.text).visibleActions
         }
         val pot = PokerTableTextParser.parse(top.joinToString(" ") { it.text }).potBrl
         val observations = blocks.take(30).map { block ->
@@ -85,6 +98,28 @@ object PokerTableLayoutAnalyzer {
             )
         }
 
+        val cardRegions = PokerCardRegionPlanner.portraitCandidates(snapshot.widthPx, snapshot.heightPx)
+        val cardRanks = cardRegions.mapNotNull { slot ->
+            val candidates = blocks.mapNotNull { block ->
+                val x = cx(block)
+                val y = cy(block)
+                if (x !in slot.left..slot.right || y !in slot.top..slot.bottom) return@mapNotNull null
+                val normalized = block.text.trim()
+                    .uppercase()
+                    .replace(Regex("""[^A-Z0-9]"""), "")
+                val rank = rankPattern.matchEntire(normalized)?.groupValues?.get(1)
+                    ?: return@mapNotNull null
+                PokerCardRankObservation(
+                    slot = slot.slot,
+                    rank = rank,
+                    rawText = block.text,
+                    centerXPercent = (x * 100).toInt().coerceIn(0, 100),
+                    centerYPercent = (y * 100).toInt().coerceIn(0, 100),
+                )
+            }
+            candidates.singleOrNull()
+        }
+
         return PokerTableLayoutSummary(
             potBrl = pot,
             topTexts = top.map { it.text },
@@ -93,6 +128,7 @@ object PokerTableLayoutAnalyzer {
             actionLabels = actions,
             sideSeatTextCandidates = sides.map { it.text }.distinct().take(10),
             observations = observations,
+            cardRanks = cardRanks,
         )
     }
 }
