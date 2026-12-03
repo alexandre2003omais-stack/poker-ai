@@ -8,11 +8,12 @@ import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * On-device OCR for user-authorized study captures.
- * It reads visible labels and numbers; card faces require a separate image classifier.
+ * Emits text and normalized screen coordinates; it does not guess card identities.
  */
 class PokerTableTextRecognizer(
     private val onText: (String) -> Unit,
     private val onError: (Exception) -> Unit = {},
+    private val onSnapshot: (PokerTableTextSnapshot) -> Unit = {},
 ) {
     private val recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
     private val processing = AtomicBoolean(false)
@@ -35,6 +36,20 @@ class PokerTableTextRecognizer(
             .addOnSuccessListener { result ->
                 val text = result.textBlocks.joinToString(" | ") { it.text.trim() }.trim()
                 if (text.isNotBlank()) onText(text.take(450))
+
+                val blocks = result.textBlocks.flatMap { textBlock ->
+                    textBlock.lines.mapNotNull { line ->
+                        val bounds = line.boundingBox ?: return@mapNotNull null
+                        PokerTableTextBlock(
+                            text = line.text.trim(),
+                            left = bounds.left,
+                            top = bounds.top,
+                            right = bounds.right,
+                            bottom = bounds.bottom,
+                        )
+                    }
+                }
+                onSnapshot(PokerTableTextSnapshot(image.width, image.height, blocks))
             }
             .addOnFailureListener { error -> onError(error) }
             .addOnCompleteListener {
