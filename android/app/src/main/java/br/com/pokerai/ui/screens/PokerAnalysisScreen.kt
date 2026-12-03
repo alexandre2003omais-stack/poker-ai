@@ -168,7 +168,7 @@ fun PokerAnalysisScreen(modifier: Modifier = Modifier) {
                     val opponents = opponentsText.toIntOrNull()
                     val parsed = runCatching {
                         require(h.size == 2) { "Informe suas duas cartas." }
-                        require(opponents in 1..9) { "Informe de 1 a 9 adversários." }
+                        require(opponents != null && opponents in 1..9) { "Informe de 1 a 9 adversários." }
                         require((h + b).distinct().size == h.size + b.size) { "Há cartas repetidas." }
                         parseAmount(potText, "pote") to parseAmount(callText, "valor para pagar")
                     }
