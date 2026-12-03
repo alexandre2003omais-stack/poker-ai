@@ -43,6 +43,7 @@ fun DashboardScreen(
     onStartCapture: () -> Unit = {},
     onStopCapture: () -> Unit = {},
     liveReadout: PokerCaptureReadout = PokerCaptureReadout(),
+    onOpenAnalysis: () -> Unit = {},
 ) {
     Column(
         modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
@@ -55,7 +56,7 @@ fun DashboardScreen(
         )
         ConnectionCard(connectionState)
         CaptureCard(captureActive || liveReadout.active, onStartCapture, onStopCapture)
-        LiveReadoutCard(liveReadout)
+        LiveReadoutCard(liveReadout, onOpenAnalysis)
         Card(
             modifier = Modifier.fillMaxWidth(),
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -138,7 +139,7 @@ private fun CaptureCard(
 
 
 @Composable
-private fun LiveReadoutCard(readout: PokerCaptureReadout) {
+private fun LiveReadoutCard(readout: PokerCaptureReadout, onOpenAnalysis: () -> Unit) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -170,9 +171,21 @@ private fun LiveReadoutCard(readout: PokerCaptureReadout) {
                     Text("TEXTOS NOS ASSENTOS LATERAIS", style = MaterialTheme.typography.labelLarge)
                     Text(summary.sideSeatTextCandidates.joinToString(" • "), style = MaterialTheme.typography.bodySmall)
                 }
+                if (summary.observations.isNotEmpty()) {
+                    Text("MAPA OCR — POSIÇÃO APROXIMADA", style = MaterialTheme.typography.labelLarge)
+                    summary.observations.take(12).forEach { item ->
+                        Text(
+                            "${item.region} · X ${item.centerXPercent}% / Y ${item.centerYPercent}%\n${item.text}",
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    }
+                }
+                OutlinedButton(onClick = onOpenAnalysis, modifier = Modifier.fillMaxWidth()) {
+                    Text("Abrir análise estratégica")
+                }
             }
             Text(
-                "Esta versão lê textos e regiões aproximadas. Ainda não confirma cartas desenhadas, valores por jogador ou recomendações baseadas numa mão detectada automaticamente.",
+                "A leitura acima é um mapa de texto OCR, não reconhecimento confirmado de cartas ou jogadores. Confira os dados e informe as cartas manualmente na análise antes de confiar nos percentuais.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
