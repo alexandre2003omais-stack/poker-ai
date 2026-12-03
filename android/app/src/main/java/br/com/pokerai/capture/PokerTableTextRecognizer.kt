@@ -1,6 +1,7 @@
 package br.com.pokerai.capture
 
 import android.media.Image
+import android.os.SystemClock
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
@@ -17,12 +18,15 @@ class PokerTableTextRecognizer(
 ) {
     private val recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
     private val processing = AtomicBoolean(false)
+    @Volatile private var lastProcessAt = 0L
 
     fun process(image: Image) {
-        if (!processing.compareAndSet(false, true)) {
+        val now = SystemClock.elapsedRealtime()
+        if (now - lastProcessAt < 700L || !processing.compareAndSet(false, true)) {
             image.close()
             return
         }
+        lastProcessAt = now
         val input = try {
             InputImage.fromMediaImage(image, 0)
         } catch (error: Exception) {
