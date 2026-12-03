@@ -58,7 +58,7 @@ fun DashboardScreen(
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("MODO DE ESTUDO", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
                 Text(
-                    "A captura autorizada prepara a tela para análise. O reconhecimento automático das cartas e a leitura da mesa ainda serão adicionados na próxima etapa.",
+                    "A captura autorizada já tenta ler textos da mesa, como POT BRL, valores, ações e classificação da mão. A organização por região da tela está em teste; reconhecer visualmente as cartas e confirmar cada assento ainda exige calibração.",
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 Text(
