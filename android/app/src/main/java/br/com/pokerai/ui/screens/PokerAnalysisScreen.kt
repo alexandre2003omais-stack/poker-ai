@@ -71,7 +71,7 @@ fun PokerAnalysisScreen(
 
     fun parseAmount(value: String, field: String): Double {
         val parsed = value.trim().replace(",", ".").toDoubleOrNull()
-        require(parsed != null && parsed >= 0.0) { "Informe um valor válido para $field." }
+        require(parsed != null && parsed.isFinite() && parsed >= 0.0) { "Informe um valor válido para $field." }
         return parsed
     }
 
@@ -94,7 +94,7 @@ fun PokerAnalysisScreen(
             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("IMPORTANTE SOBRE A CAPTURA", style = MaterialTheme.typography.titleSmall)
                 Text(
-                    "Por enquanto, capturar a tela só mostra os textos que o OCR encontrou. Ela ainda não reconhece suas cartas nem envia a jogada automaticamente para o coach. Por isso, confirme e preencha os dados abaixo antes de pedir uma recomendação.",
+                    "Por enquanto, a captura mostra textos e tenta localizar alguns ranks das cartas. Ela ainda não confirma naipes, não monta a mão completa e não preenche os campos do coach automaticamente. Confira tudo na mesa e informe manualmente os dados antes de pedir uma recomendação.",
                     style = MaterialTheme.typography.bodySmall,
                 )
             }
@@ -126,7 +126,7 @@ fun PokerAnalysisScreen(
                 }
                 captureReadout.summary?.let { summary ->
                     summary.potBrl?.let { detectedPot ->
-                        Text("Texto possivelmente identificado como pote: $detectedPot — confira na mesa antes de usar.", style = MaterialTheme.typography.bodySmall)
+                        Text("Texto possivelmente identificado como pote: $detectedPot (sem unidade confirmada) — confira na mesa antes de usar.", style = MaterialTheme.typography.bodySmall)
                     }
                     if (summary.actionLabels.isNotEmpty()) {
                         Text("Ações visíveis: ${summary.actionLabels.joinToString(" • ")}", style = MaterialTheme.typography.bodySmall)
