@@ -53,10 +53,11 @@ class MainActivity : ComponentActivity() {
         setContent {
             PokerAITheme {
                 val records by repository.records.collectAsState(initial = emptyList())
+                val liveReadout by PokerCaptureState.readout.collectAsState()
                 PokerNavigation(
                     records = records,
                     captureActive = captureActive,
-                liveReadout = PokerCaptureState.readout.collectAsState().value,
+                    liveReadout = liveReadout,
                     onStartCapture = ::requestScreenCapture,
                     onStopCapture = ::stopScreenCapture,
                 )
