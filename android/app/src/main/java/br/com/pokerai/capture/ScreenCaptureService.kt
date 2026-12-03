@@ -26,6 +26,8 @@ class ScreenCaptureService : Service() {
     private var projection: MediaProjection? = null
     private var virtualDisplay: VirtualDisplay? = null
     private var imageReader: ImageReader? = null
+    private var textRecognizer: PokerTableTextRecognizer? = null
+    @Volatile private var latestRecognizedText: String = "Aguardando texto da mesa..."
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -76,10 +78,15 @@ class ScreenCaptureService : Service() {
             android.graphics.PixelFormat.RGBA_8888,
             2,
         )
+        textRecognizer = PokerTableTextRecognizer(
+            onText = { recognized ->
+                latestRecognizedText = recognized
+                getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, buildNotification())
+            },
+        )
         imageReader?.setOnImageAvailableListener({ reader ->
-            // Frames are currently acquired and released safely. Card/table recognition
-            // is a separate stage and is intentionally not claimed as implemented yet.
-            reader.acquireLatestImage()?.close()
+            val frame = reader.acquireLatestImage()
+            if (frame != null) textRecognizer?.process(frame) ?: frame.close()
         }, null)
 
         virtualDisplay = projection?.createVirtualDisplay(
@@ -108,7 +115,7 @@ class ScreenCaptureService : Service() {
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_menu_camera)
             .setContentTitle("POKER AI — captura ativa")
-            .setContentText("Captura autorizada. Toque para voltar ao app ou parar.")
+            .setContentText(latestRecognizedText)
             .setContentIntent(openIntent)
             .setOngoing(true)
             .addAction(android.R.drawable.ic_media_pause, "Parar", pendingStop)
@@ -129,6 +136,8 @@ class ScreenCaptureService : Service() {
         virtualDisplay = null
         imageReader?.close()
         imageReader = null
+        textRecognizer?.close()
+        textRecognizer = null
         val activeProjection = projection
         projection = null
         activeProjection?.stop()
