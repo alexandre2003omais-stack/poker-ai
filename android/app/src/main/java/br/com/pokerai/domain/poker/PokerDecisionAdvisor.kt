@@ -44,7 +44,7 @@ object PokerDecisionAdvisor {
         val recommendation: String
         val explanation: String
         if (amountToCall <= 0.0) {
-            recommendation = if (equity.equityPercent >= 58.0) "Mão favorável: considere apostar por valor"
+            recommendation = if (equity.equityPercent >= 58.0) "Cenário-base favorável: considere apostar por valor"
             else "Pode dar mesa e controlar o pote"
             explanation = "Não há valor pendente para pagar. A equity estimada contra $opponents adversário(s) é %.1f%%.".format(equity.equityPercent)
         } else {
@@ -52,16 +52,16 @@ object PokerDecisionAdvisor {
             val margin = equity.equityPercent - required
             when {
                 margin >= 8.0 -> {
-                    recommendation = "Pagar é matematicamente favorável"
-                    explanation = "Sua equity estimada supera a equity mínima do pote em %.1f pontos percentuais.".format(margin)
+                    recommendation = "Call favorável no cenário-base"
+                    explanation = "Contra mãos aleatórias, sua equity estimada supera o preço do pote em %.1f pontos. Ranges reais mais fortes podem inverter a decisão.".format(margin)
                 }
                 margin >= 0.0 -> {
-                    recommendation = "Pagar é próximo do limite"
+                    recommendation = "Call marginal no cenário-base"
                     explanation = "A vantagem estimada é pequena (%.1f pontos). Considere posição, ação anterior e apostas futuras.".format(margin)
                 }
                 else -> {
-                    recommendation = "Desistir tende a ser melhor"
-                    explanation = "A equity estimada fica %.1f pontos abaixo do preço exigido pelo pote.".format(-margin)
+                    recommendation = "Fold é a opção mais conservadora"
+                    explanation = "Contra mãos aleatórias, a equity estimada fica %.1f pontos abaixo do preço do pote; sem leitura do range, evite tratar isso como certeza.".format(-margin)
                 }
             }
         }
