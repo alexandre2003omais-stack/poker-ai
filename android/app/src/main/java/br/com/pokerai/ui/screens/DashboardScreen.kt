@@ -64,7 +64,7 @@ fun DashboardScreen(
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("MODO DE ESTUDO", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
                 Text(
-                    "A captura autorizada já tenta ler textos da mesa, como POT BRL, valores, ações e classificação da mão. A organização por região da tela está em teste; reconhecer visualmente as cartas e confirmar cada assento ainda exige calibração.",
+                    "A captura autorizada lê textos da mesa e faz uma primeira busca de ranks nas posições das cartas da mesa Brasa. Os naipes e a associação automática dos valores aos jogadores ainda precisam de validação.",
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 Text(
@@ -159,6 +159,19 @@ private fun LiveReadoutCard(readout: PokerCaptureReadout, onOpenAnalysis: () -> 
                     Text("TOPO / POTE", style = MaterialTheme.typography.labelLarge)
                     Text(summary.topTexts.joinToString(" • "), style = MaterialTheme.typography.bodySmall)
                 }
+                if (summary.cardRanks.isNotEmpty()) {
+                    Text("CARTAS — PRIMEIRA LEITURA VISUAL", style = MaterialTheme.typography.labelLarge)
+                    Text(
+                        summary.cardRanks.joinToString("  ·  ") { "${it.slot}: ${it.rank}" },
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                    Text(
+                        "O app começou a localizar ranks nas áreas calibradas da mesa. O naipe ainda não é confirmado; confira antes de usar na análise.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
                 if (summary.centerTexts.isNotEmpty()) {
                     Text("CENTRO DA MESA", style = MaterialTheme.typography.labelLarge)
                     Text(summary.centerTexts.joinToString(" • "), style = MaterialTheme.typography.bodySmall)
@@ -185,7 +198,7 @@ private fun LiveReadoutCard(readout: PokerCaptureReadout, onOpenAnalysis: () -> 
                 }
             }
             Text(
-                "A leitura acima é um mapa de texto OCR, não reconhecimento confirmado de cartas ou jogadores. Confira os dados e informe as cartas manualmente na análise antes de confiar nos percentuais.",
+                "A leitura de ranks é experimental e não confirma naipes. Só use a análise estratégica depois de conferir as cartas, pote e valor a pagar. Nenhuma ação é automatizada.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
