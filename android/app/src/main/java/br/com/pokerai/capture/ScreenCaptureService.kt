@@ -56,6 +56,7 @@ class ScreenCaptureService : Service() {
         }
 
         if (data == null) {
+            PokerCaptureState.setActive(false)
             stopSelf()
             return START_NOT_STICKY
         }
