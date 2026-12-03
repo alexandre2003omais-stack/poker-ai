@@ -193,12 +193,19 @@ private fun LiveReadoutCard(readout: PokerCaptureReadout, onOpenAnalysis: () -> 
                         )
                     }
                 }
-                OutlinedButton(onClick = onOpenAnalysis, modifier = Modifier.fillMaxWidth()) {
-                    Text("Abrir análise estratégica")
-                }
+            } ?: run {
+                Text(
+                    if (readout.active) "Ainda não apareceu uma leitura utilizável. Deixe a mesa visível e aguarde; se continuar vazio, a captura está ativa, mas o OCR não conseguiu interpretar a tela."
+                    else "Inicie a captura com a mesa aberta. A captura ativa, sozinha, ainda não significa que as cartas foram reconhecidas.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            OutlinedButton(onClick = onOpenAnalysis, modifier = Modifier.fillMaxWidth()) {
+                Text("Abrir coach de pôquer")
             }
             Text(
-                "A leitura de ranks é experimental e não confirma naipes. Só use a análise estratégica depois de conferir as cartas, pote e valor a pagar. Nenhuma ação é automatizada.",
+                "A leitura de ranks é experimental e não confirma naipes. Confira manualmente cartas, pote e valor a pagar antes de analisar. Nenhuma ação é automatizada.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
