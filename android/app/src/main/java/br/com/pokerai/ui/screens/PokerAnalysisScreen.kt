@@ -267,6 +267,14 @@ fun PokerAnalysisScreen(
             }
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("RISCO DA DECISÃO", style = MaterialTheme.typography.titleMedium)
+                    Text(result.riskSummary, style = MaterialTheme.typography.bodyMedium)
+                    Text("PLANO PARA A PRÓXIMA STREET", style = MaterialTheme.typography.titleMedium)
+                    Text(result.nextStreetPlan, style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Os números por trás da decisão", style = MaterialTheme.typography.titleMedium)
                     MetricLine("Sua equity estimada", "%.1f%%".format(result.equityPercent))
                     MetricLine("Chance de vencer", "%.1f%%".format(result.winPercent))
