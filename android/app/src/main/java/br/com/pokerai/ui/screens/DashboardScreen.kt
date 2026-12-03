@@ -25,6 +25,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import br.com.pokerai.capture.PokerCaptureReadout
 import br.com.pokerai.R
 import br.com.pokerai.ui.theme.PokerGold
 
@@ -39,6 +40,7 @@ fun DashboardScreen(
     captureActive: Boolean = false,
     onStartCapture: () -> Unit = {},
     onStopCapture: () -> Unit = {},
+    liveReadout: PokerCaptureReadout = PokerCaptureReadout(),
 ) {
     Column(
         modifier = modifier.fillMaxSize().padding(16.dp),
@@ -50,7 +52,8 @@ fun DashboardScreen(
             color = MaterialTheme.colorScheme.primary,
         )
         ConnectionCard(connectionState)
-        CaptureCard(captureActive, onStartCapture, onStopCapture)
+        CaptureCard(captureActive || liveReadout.active, onStartCapture, onStopCapture)
+        LiveReadoutCard(liveReadout)
         Card(
             modifier = Modifier.fillMaxWidth(),
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -127,6 +130,50 @@ private fun CaptureCard(
                     modifier = Modifier.fillMaxWidth().testTag("capture_button"),
                 ) { Text(stringResource(R.string.capture_start)) }
             }
+        }
+    }
+}
+
+
+@Composable
+private fun LiveReadoutCard(readout: PokerCaptureReadout) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+    ) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("LEITURA AO VIVO DA MESA", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+            Text(
+                if (readout.active) "Captura autorizada ativa" else "Captura inativa",
+                style = MaterialTheme.typography.labelMedium,
+            )
+            Text(readout.textSummary, style = MaterialTheme.typography.bodyMedium)
+            readout.lastError?.let {
+                Text("Aviso: $it", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+            }
+            readout.summary?.let { summary ->
+                if (summary.topTexts.isNotEmpty()) {
+                    Text("TOPO / POTE", style = MaterialTheme.typography.labelLarge)
+                    Text(summary.topTexts.joinToString(" • "), style = MaterialTheme.typography.bodySmall)
+                }
+                if (summary.centerTexts.isNotEmpty()) {
+                    Text("CENTRO DA MESA", style = MaterialTheme.typography.labelLarge)
+                    Text(summary.centerTexts.joinToString(" • "), style = MaterialTheme.typography.bodySmall)
+                }
+                if (summary.heroAreaTexts.isNotEmpty()) {
+                    Text("SUA REGIÃO / AÇÕES", style = MaterialTheme.typography.labelLarge)
+                    Text(summary.heroAreaTexts.joinToString(" • "), style = MaterialTheme.typography.bodySmall)
+                }
+                if (summary.sideSeatTextCandidates.isNotEmpty()) {
+                    Text("TEXTOS NOS ASSENTOS LATERAIS", style = MaterialTheme.typography.labelLarge)
+                    Text(summary.sideSeatTextCandidates.joinToString(" • "), style = MaterialTheme.typography.bodySmall)
+                }
+            }
+            Text(
+                "Esta versão lê textos e regiões aproximadas. Ainda não confirma cartas desenhadas, valores por jogador ou recomendações baseadas numa mão detectada automaticamente.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }
