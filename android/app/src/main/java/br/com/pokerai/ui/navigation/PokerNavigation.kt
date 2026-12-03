@@ -42,7 +42,12 @@ private val navigationItems = listOf(
 )
 
 @Composable
-fun PokerNavigation(records: List<AnalysisRecord>) {
+fun PokerNavigation(
+    records: List<AnalysisRecord>,
+    captureActive: Boolean = false,
+    onStartCapture: () -> Unit = {},
+    onStopCapture: () -> Unit = {},
+) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
@@ -62,9 +67,7 @@ fun PokerNavigation(records: List<AnalysisRecord>) {
                                 restoreState = true
                             }
                         },
-                        icon = {
-                            Icon(item.icon, contentDescription = stringResource(item.labelRes))
-                        },
+                        icon = { Icon(item.icon, contentDescription = stringResource(item.labelRes)) },
                         label = { Text(stringResource(item.labelRes)) },
                     )
                 }
@@ -77,7 +80,12 @@ fun PokerNavigation(records: List<AnalysisRecord>) {
             modifier = Modifier.padding(innerPadding),
         ) {
             composable("painel") {
-                DashboardScreen(connectionState = ConnectionState.NOT_CONFIGURED)
+                DashboardScreen(
+                    connectionState = ConnectionState.NOT_CONFIGURED,
+                    captureActive = captureActive,
+                    onStartCapture = onStartCapture,
+                    onStopCapture = onStopCapture,
+                )
             }
             composable("historico") { HistoryScreen(records = records) }
             composable("treino") { TrainingScreen() }
