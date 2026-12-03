@@ -25,8 +25,7 @@ class PokerTableTextRecognizer(
         val input = InputImage.fromMediaImage(image, 0)
         recognizer.process(input)
             .addOnSuccessListener { result ->
-                val text = result.textBlocks.joinToString(" | ") { it.text.trim() }
-                    .filter { it.isNotBlank() }
+                val text = result.textBlocks.joinToString(" | ") { it.text.trim() }.trim()
                 if (text.isNotBlank()) onText(text.take(450))
             }
             .addOnFailureListener { error -> onError(error) }
