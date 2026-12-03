@@ -93,6 +93,7 @@ fun PokerNavigation(
                     onStartCapture = onStartCapture,
                     onStopCapture = onStopCapture,
                     liveReadout = liveReadout,
+                    onOpenAnalysis = { navController.navigate("analise") },
                 )
             }
             composable("historico") { HistoryScreen(records = records) }
